@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>交換禮物</title>
+
+  <!-- 🎄 Google Fonts：聖誕派對字體 -->
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    /* ====== 背景圖設定 ====== */
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: url("background.jpg") center/cover no-repeat fixed;
+      color: #333;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 12px 20px;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 2;
+    }
+
+    /* 🎄 一行聖誕派對字體 Title（縮小+金色） */
+    .title {
+      font-family: "Pacifico", cursive;
+      font-size: 40px;       /* 字變小 */
+      font-weight: 700;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      letter-spacing: 1px;
+      line-height: 1.0;      /* 貼近上方 */
+      text-shadow: 3px 3px 4px rgba(0,0,0,0.25);
+    }
+
+    /* 金屬光澤文字 */
+    .title-green,
+    .title-red {
+      background: linear-gradient(180deg, #f7e488, #d4af37, #b8860b);
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    header {
+      padding: 12px 20px;
+
+      /* 🔥 使用背景圖（你的條紋圖）*/
+      background-image: url("header-bg.png");
+      background-size: cover;          /* 讓圖案填滿整個 header */
+      background-repeat: repeat;       /* 若是花紋圖，允許重複鋪滿 */
+      background-position: center;     /* 置中 */
+
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.447);  /* 調整透明度 */
+      backdrop-filter: blur(2px);   /* 可加柔和效果 */
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header > * {
+      position: relative;
+      z-index: 1;
+    }
+
+
+
+    .status {
+      font-size: 12px;   /* 預設大概 14–16px，可以調更小 */
+      color: #ffffff;       /* 顏色淡一點 */
+      margin-top: 4px;   /* 與上面按鈕拉開距離 */
+    }
+
+
+
+    .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      background: #7d7d7d;
+      color: #fff;
+      transition: 0.15s;
+    }
+    button:hover { background: #000; }
+    button:disabled { background: #777; cursor: not-allowed; }
+
+    main { flex: 1; position: relative; padding: 20px; }
+
+    /* ====== 固定大小框 ====== */
+    .slot {
+      width: 300px;
+      height: 300px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.92);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+    }
+
+    .slot-left-bottom { bottom: 20px; left: 200px; }
+    .slot-right-top   { top: 20px;   right: 150px; }
+
+    .slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .placeholder { font-size: 14px; color: #666; }
+
+    /* 收禮人：一般淡入縮放 */
+    .fade-in { animation: fadeIn 0.4s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    /* 🎁 送禮人：由左到右漸漸顯現 */
+    .giver-wipe {
+      clip-path: inset(0 100% 0 0);
+      animation: giverWipe 5s ease-out forwards; /* 現在是 8 秒 */
+    }
+    @keyframes giverWipe {
+      0% {
+        clip-path: inset(0 100% 0 0);
+        opacity: 0;
+      }
+      40% { opacity: 0.5; }
+      100% {
+        clip-path: inset(0 0 0 0);
+        opacity: 1;
+      }
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.8);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      opacity: 0;
+      transition: 0.2s;
+      z-index: 5;
+    }
+    .toast.show { opacity: 1; }
+
+    /* ========= 檔案列表側邊面板 ========= */
+    .file-panel-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.08);
+      display: none;
+      justify-content: flex-end;
+      z-index: 4;
+    }
+    .file-panel-backdrop.show {
+      display: flex;
+    }
+
+    .file-panel {
+      width: 340px;
+      max-width: 90vw;
+      background: #fff;
+      box-shadow: -4px 0 16px rgba(0,0,0,0.18);
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      border-radius: 12px 0 0 12px;
+    }
+
+    .file-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 4px 8px;
+      border-bottom: 1px solid #eee;
+      gap: 8px;
+    }
+
+    .file-panel-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .file-panel-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .file-add-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      background: #0d8a3a;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+    .file-add-btn:hover {
+      background: #0b6e30;
+    }
+
+    .file-panel-close {
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      background: #f2f2f2;
+      color: #555;
+      border: none;
+      cursor: pointer;
+    }
+    .file-panel-close:hover {
+      background: #e0e0e0;
+    }
+
+    /* 🔍 搜尋列 */
+    .file-search {
+      margin-top: 8px;
+      padding: 0 4px 4px;
+    }
+    .file-search-input {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #ddd;
+      font-size: 13px;
+      outline: none;
+    }
+    .file-search-input:focus {
+      border-color: #0d8a3a;
+      box-shadow: 0 0 0 1px rgba(13,138,58,0.2);
+    }
+
+    .file-list {
+      margin-top: 4px;
+      padding: 4px;
+      overflow-y: auto;
+      max-height: calc(100vh - 150px);
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      padding: 6px 4px;
+      border-radius: 8px;
+      transition: 0.15s;
+      gap: 8px;
+    }
+    .file-item:hover {
+      background: #fafafa;
+    }
+
+    .file-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #000;
+      flex-shrink: 0;
+    }
+    .file-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .file-info {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-name {
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .file-sub {
+      font-size: 11px;
+      color: #888;
+    }
+
+    .file-delete-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      background: #d9363e;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .file-delete-btn:hover {
+      background: #b2242b;
+    }
+
+    .file-empty {
+      font-size: 13px;
+      color: #888;
+      padding: 16px 8px;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <!-- 🎄 一行聖誕風 Title -->
+  <div class="title">
+    <span class="title-green">Marry</span>
+    <span class="title-red">Christmas</span>
+  </div>
+
+  <div>
+    <div class="buttons">
+      <button id="btnManageFiles">檔案列表</button>
+      <button id="btnDrawReceiver" disabled>抽收禮人</button>
+      <button id="btnDrawGiver" disabled>抽送禮人</button>
+      <button id="btnNextRound" disabled>下一輪</button>
+      <button id="btnReset" disabled>重置</button>
+    </div>
+    <div class="status" id="statusText">尚未上傳照片</div>
+  </div>
+</header>
+
+<main>
+  <div class="slot slot-left-bottom" id="receiverSlot"><div class="placeholder">收禮人</div></div>
+  <div class="slot slot-right-top" id="giverSlot"><div class="placeholder">送禮人</div></div>
+</main>
+
+<!-- 檔案列表面板 -->
+<div class="file-panel-backdrop" id="filePanelBackdrop">
+  <div class="file-panel">
+    <div class="file-panel-header">
+      <div class="file-panel-title">檔案列表</div>
+      <div class="file-panel-actions">
+        <button class="file-add-btn" id="btnAddFile">新增檔案</button>
+        <button class="file-panel-close" id="btnCloseFilePanel">✕</button>
+      </div>
+    </div>
+
+    <!-- 🔍 搜尋欄位 -->
+    <div class="file-search">
+      <input
+        id="fileSearchInput"
+        class="file-search-input"
+        type="text"
+        placeholder="搜尋檔名關鍵字..."
+      />
+    </div>
+
+    <div class="file-list" id="fileList">
+      <!-- 動態插入 -->
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" multiple style="display:none" />
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = "giftDrawState_v1";
+
+  const fileInput       = document.getElementById("fileInput");
+  const btnDrawReceiver = document.getElementById("btnDrawReceiver");
+  const btnDrawGiver    = document.getElementById("btnDrawGiver");
+  const btnNextRound    = document.getElementById("btnNextRound");
+  const btnReset        = document.getElementById("btnReset");
+  const btnManageFiles  = document.getElementById("btnManageFiles");
+  const btnAddFile      = document.getElementById("btnAddFile");
+  const statusText      = document.getElementById("statusText");
+
+  const receiverSlot = document.getElementById("receiverSlot");
+  const giverSlot    = document.getElementById("giverSlot");
+  const toast        = document.getElementById("toast");
+
+  const filePanelBackdrop = document.getElementById("filePanelBackdrop");
+  const btnCloseFilePanel = document.getElementById("btnCloseFilePanel");
+  const fileListEl        = document.getElementById("fileList");
+  const fileSearchInput   = document.getElementById("fileSearchInput");
+
+  let allImages = [];      // { id, name, dataUrl }
+  let receiverPool = [];
+  let giverPool    = [];
+  let nextId = 1;
+
+  let currentReceiver = null;
+  let currentGiver    = null;
+
+  let currentSearch = "";  // 🔍 搜尋關鍵字
+
+  /* ========= 小工具 ========= */
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2000);
+  }
+
+  function updateStatus() {
+    if (!allImages.length) {
+      statusText.textContent = "尚未上傳照片";
+      btnDrawReceiver.disabled = true;
+      btnDrawGiver.disabled    = true;
+      btnNextRound.disabled    = true;
+      btnReset.disabled        = true;
+    } else {
+      statusText.textContent =
+        `共有 ${allImages.length} 張｜收禮剩 ${receiverPool.length}｜送禮剩 ${giverPool.length}`;
+
+      btnDrawReceiver.disabled = receiverPool.length === 0;
+      btnDrawGiver.disabled    = giverPool.length === 0;
+      btnNextRound.disabled    = false;
+      btnReset.disabled        = false;
+    }
+  }
+
+  function clearSlots() {
+    receiverSlot.innerHTML = '<div class="placeholder">收禮人</div>';
+    giverSlot.innerHTML    = '<div class="placeholder">送禮人</div>';
+  }
+
+  function clearCurrentRound() {
+    currentReceiver = null;
+    currentGiver    = null;
+    clearSlots();
+  }
+
+  function getById(id) {
+    return allImages.find(i => i.id === id) || null;
+  }
+
+  /* ========= localStorage 記憶功能 ========= */
+
+  function saveState() {
+    const state = {
+      nextId,
+      allImages,
+      receiverPoolIds: receiverPool.map(i => i.id),
+      giverPoolIds:    giverPool.map(i => i.id),
+      currentReceiverId: currentReceiver ? currentReceiver.id : null,
+      currentGiverId:    currentGiver ? currentGiver.id    : null
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.warn("儲存狀態到 localStorage 失敗", e);
+    }
+  }
+
+  function loadState() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+
+    try {
+      const s = JSON.parse(raw);
+      allImages = s.allImages || [];
+      nextId    = s.nextId || (allImages.length ? Math.max(...allImages.map(i=>i.id))+1 : 1);
+
+      receiverPool = (s.receiverPoolIds || []).map(getById).filter(Boolean);
+      giverPool    = (s.giverPoolIds    || []).map(getById).filter(Boolean);
+
+      currentReceiver = s.currentReceiverId ? getById(s.currentReceiverId) : null;
+      currentGiver    = s.currentGiverId    ? getById(s.currentGiverId)    : null;
+
+      clearSlots();
+      if (currentReceiver) {
+        const img = document.createElement("img");
+        img.src = currentReceiver.dataUrl;
+        receiverSlot.appendChild(img);
+      }
+      if (currentGiver) {
+        const img = document.createElement("img");
+        img.src = currentGiver.dataUrl;
+        giverSlot.appendChild(img);
+      }
+
+      renderFileList();
+      updateStatus();
+    } catch (e) {
+      console.error("讀取 localStorage 狀態失敗", e);
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }
+
+  /* ========= 檔案列表面板 ========= */
+
+  function openFilePanel() {
+    filePanelBackdrop.classList.add("show");
+    renderFileList();
+  }
+  function closeFilePanel() {
+    filePanelBackdrop.classList.remove("show");
+  }
+
+  btnManageFiles.addEventListener("click", openFilePanel);
+  btnCloseFilePanel.addEventListener("click", closeFilePanel);
+
+  filePanelBackdrop.addEventListener("click", (e) => {
+    if (e.target === filePanelBackdrop) closeFilePanel();
+  });
+
+  btnAddFile.addEventListener("click", () => fileInput.click());
+
+  // 🔍 搜尋輸入監聽：即時更新列表
+  fileSearchInput.addEventListener("input", (e) => {
+    currentSearch = e.target.value.trim().toLowerCase();
+    renderFileList();
+  });
+
+  function renderFileList() {
+    fileListEl.innerHTML = "";
+
+    // 依關鍵字過濾
+    const filtered = allImages.filter(img => {
+      const name = (img.name || `圖片 #${img.id}`).toLowerCase();
+      if (!currentSearch) return true;
+      return name.includes(currentSearch);
+    });
+
+    if (!filtered.length) {
+      const empty = document.createElement("div");
+      empty.className = "file-empty";
+      empty.textContent = currentSearch
+        ? `找不到符合「${currentSearch}」的檔案`
+        : "目前沒有任何檔案，請先新增。";
+      fileListEl.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(img => {
+      const item = document.createElement("div");
+      item.className = "file-item";
+      item.dataset.id = img.id;
+
+      const thumb = document.createElement("div");
+      thumb.className = "file-thumb";
+      const tImg = document.createElement("img");
+      tImg.src = img.dataUrl;
+      thumb.appendChild(tImg);
+
+      const info = document.createElement("div");
+      info.className = "file-info";
+      const nameEl = document.createElement("div");
+      nameEl.className = "file-name";
+      nameEl.textContent = img.name || `圖片 #${img.id}`;
+      const subEl = document.createElement("div");
+      subEl.className = "file-sub";
+      subEl.textContent = `ID: ${img.id}`;
+      info.appendChild(nameEl);
+      info.appendChild(subEl);
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "file-delete-btn";
+      delBtn.textContent = "刪除";
+
+      item.appendChild(thumb);
+      item.appendChild(info);
+      item.appendChild(delBtn);
+
+      fileListEl.appendChild(item);
+    });
+  }
+
+  fileListEl.addEventListener("click", (e) => {
+    if (e.target.classList.contains("file-delete-btn")) {
+      const id = Number(e.target.closest(".file-item").dataset.id);
+      deleteImageById(id);
+    }
+  });
+
+  function deleteImageById(id) {
+    const img = getById(id);
+    if (!img) return;
+
+    if (currentReceiver && currentReceiver.id === id) {
+      currentReceiver = null;
+      receiverSlot.innerHTML = '<div class="placeholder">收禮人</div>';
+    }
+    if (currentGiver && currentGiver.id === id) {
+      currentGiver = null;
+      giverSlot.innerHTML = '<div class="placeholder">送禮人</div>';
+    }
+
+    allImages    = allImages.filter(i => i.id !== id);
+    receiverPool = receiverPool.filter(i => i.id !== id);
+    giverPool    = giverPool.filter(i => i.id !== id);
+
+    updateStatus();
+    renderFileList();
+    saveState();
+    showToast(`已刪除檔案：${img.name || "圖片 #" + id}`);
+  }
+
+  /* ========= 上傳 & 抽籤邏輯 ========= */
+
+  fileInput.addEventListener("change", (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+
+    let loadedCount = 0;
+
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const imgObj = { id: nextId++, name: file.name, dataUrl };
+        allImages.push(imgObj);
+        receiverPool.push(imgObj);
+        giverPool.push(imgObj);
+
+        loadedCount++;
+        if (loadedCount === files.length) {
+          updateStatus();
+          renderFileList();
+          saveState();
+          showToast(`加入 ${files.length} 張照片`);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    fileInput.value = "";
+  });
+
+  function drawReceiver() {
+    const idx = Math.floor(Math.random() * receiverPool.length);
+    return receiverPool.splice(idx, 1)[0];
+  }
+
+  /* ⭐⭐⭐ 兩人時強制指定送禮人 ⭐⭐⭐ */
+  function drawSmartGiver() {
+    let candidates = giverPool.filter(p => p.id !== currentReceiver.id);
+
+    if (giverPool.length === 2) {
+      let nextReceiver = receiverPool[0];
+
+      if (nextReceiver) {
+        let forced = giverPool.find(p => p.id === nextReceiver.id);
+
+        if (forced && forced.id !== currentReceiver.id) {
+          giverPool = giverPool.filter(p => p.id !== forced.id);
+          updateStatus();
+          saveState();
+          return forced;
+        }
+      }
+    }
+
+    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+    giverPool = giverPool.filter(p => p.id !== picked.id);
+    updateStatus();
+    saveState();
+    return picked;
+  }
+
+  btnDrawReceiver.addEventListener("click", () => {
+    const picked = drawReceiver();
+    if (!picked) {
+      showToast("沒有更多收禮人可抽");
+      return;
+    }
+    currentReceiver = picked;
+    currentGiver = null;
+
+    giverSlot.innerHTML = '<div class="placeholder">送禮人</div>';
+
+    receiverSlot.innerHTML = "";
+    const img = document.createElement("img");
+    img.src = picked.dataUrl;
+    img.classList.add("fade-in");
+    receiverSlot.appendChild(img);
+
+    updateStatus();
+    saveState();
+  });
+
+  btnDrawGiver.addEventListener("click", () => {
+    if (!currentReceiver) return showToast("請先抽收禮人");
+
+    const picked = drawSmartGiver();
+    if (!picked) return showToast("此輪無法抽送禮人");
+
+    currentGiver = picked;
+
+    giverSlot.innerHTML = "";
+    const img = document.createElement("img");
+    img.src = picked.dataUrl;
+    img.classList.add("giver-wipe");
+    giverSlot.appendChild(img);
+  });
+
+  btnNextRound.addEventListener("click", () => {
+    clearCurrentRound();
+    saveState();
+    showToast("下一輪開始");
+  });
+
+  btnReset.addEventListener("click", () => {
+    receiverPool = [...allImages];
+    giverPool    = [...allImages];
+    clearCurrentRound();
+    updateStatus();
+    saveState();
+    showToast("已重置所有抽籤");
+  });
+
+  /* ====== 啟動：讀取記憶或初始化 ====== */
+  loadState();
+  updateStatus();
+</script>
+
+</body>
+</html>
